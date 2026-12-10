@@ -1,0 +1,34 @@
+name: Auto Publish YouTube Shorts
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 8 * * *'   # 09h00 Paris (Morning)
+    - cron: '30 13 * * *' # 14h30 Paris (Afternoon)
+    - cron: '0 19 * * *'  # 20h00 Paris (Evening)
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install && npx playwright install chromium
+      - name: Determine time slot
+        id: slot
+        run: |
+          HOUR=$(date -u +%H)
+          if [ "$HOUR" -lt 11 ]; then echo "name=morning" >> $GITHUB_OUTPUT
+          elif [ "$HOUR" -lt 16 ]; then echo "name=afternoon" >> $GITHUB_OUTPUT
+          else echo "name=evening" >> $GITHUB_OUTPUT; fi
+      - name: Generate & Upload Short
+        env:
+          SLOT: ${{ steps.slot.outputs.name }}
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: |
+          npx http-server -p 8080 &
+          sleep 2
+          node upload.mjs
