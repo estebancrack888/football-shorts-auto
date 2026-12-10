@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Football Marble Race Studio — 9:16 Shorts Generator</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;font-family:'Inter',sans-serif}
+body{margin:0;background:#09090e;color:#f4f4f6;overflow-x:hidden}
+input[type=range]{-webkit-appearance:none;appearance:none;height:6px;border-radius:999px;background:#272736;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:16px;height:16px;border-radius:50%;background:#38bdf8;cursor:pointer;border:2px solid #fff}
+@keyframes pr{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.35;transform:scale(1.25)}}
+.rec-dot{animation:pr 1.1s infinite ease-in-out}
+.tsel{padding:6px;border-radius:10px;background:#09090e;border:1px solid #27272a;color:#fff;font-size:11px;width:100%}
+</style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row">
+<aside class="w-full lg:w-[420px] shrink-0 border-b lg:border-b-0 lg:border-r border-zinc-800 bg-[#101018] p-4 flex flex-col gap-4 lg:h-screen lg:overflow-y-auto">
+  <div class="flex items-center justify-between">
+    <div>
+      <h1 class="text-lg font-extrabold text-white">⚽🏁 Football Marble Race</h1>
+      <p class="text-xs text-zinc-400 mt-0.5">Vertical 9:16 (1080×1920) • 8 clubs • 1 winner</p>
+    </div>
+    <button id="btnMute" title="Mute / Unmute" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 cursor-pointer">🔊</button>
+  </div>
+
+  <div class="bg-sky-950/60 border border-sky-500/30 rounded-2xl p-3.5 flex flex-col gap-2.5">
+    <div class="flex items-center justify-between text-xs">
+      <span class="font-semibold text-sky-200 flex items-center gap-2">
+        <span id="recIndicator" class="hidden w-2.5 h-2.5 rounded-full bg-rose-500 rec-dot"></span>
+        <span id="recStatusText">Ready for Shorts / TikTok export</span>
+      </span>
+      <span id="recTimer" class="font-mono text-zinc-400">00:00</span>
+    </div>
+    <div class="flex gap-2">
+      <button id="btnRecord" class="flex-1 py-2.5 px-4 rounded-xl font-bold text-sm bg-gradient-to-r from-sky-500 to-fuchsia-600 text-white cursor-pointer flex items-center justify-center gap-2"><span>⏺</span> <span>Record Short</span></button>
+      <button id="btnRestart" title="Restart" class="py-2.5 px-3.5 rounded-xl text-sm bg-zinc-800 hover:bg-zinc-700 cursor-pointer">↺</button>
+    </div>
+    <p id="exportHint" class="text-[11px] text-zinc-400 leading-snug">Click <strong>Record Short</strong>: new clubs and a new track start, and the video downloads by itself after the finish. Keep this tab visible while recording.</p>
+  </div>
+
+  <div class="bg-zinc-900/75 border border-zinc-800 rounded-2xl p-3.5 flex flex-col gap-3">
+    <div class="flex items-center justify-between">
+      <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">The 8 clubs</span>
+      <button id="btnRandomTeams" type="button" class="text-xs font-semibold text-amber-400 cursor-pointer">🎲 Random 8</button>
+    </div>
+    <div id="teamSelects" class="grid grid-cols-2 gap-1.5"></div>
+    <div>
+      <div class="flex justify-between text-xs mb-1"><span class="text-zinc-300">Track map</span><span id="valMap" class="font-mono text-amber-300">Random</span></div>
+      <select id="mapSelect" class="tsel">
+        <option value="random">🎲 Random Map (rotates each race)</option>
+        <option value="0">Map 1 — Classic Plinko &amp; Spinners</option>
+        <option value="1">Map 2 — Twin Funnel &amp; Split</option>
+        <option value="2">Map 3 — Spinner Gauntlet</option>
+        <option value="3">Map 4 — Zigzag Chicanes</option>
+        <option value="4">Map 5 — Asteroid Field &amp; Slalom</option>
+      </select>
+    </div>
+    <div>
+      <div class="flex justify-between text-xs mb-1"><span class="text-zinc-300">Race tightness</span><span id="valTight" class="font-mono text-sky-300">Tight</span></div>
+      <input id="sliderTight" type="range" min="0" max="100" step="10" value="60" class="w-full cursor-pointer">
+    </div>
+    <div>
+      <div class="flex justify-between text-xs mb-1"><span class="text-zinc-300">Race speed</span><span id="valSpeed" class="font-mono text-fuchsia-300">1.0x</span></div>
+      <input id="sliderSpeed" type="range" min="0.8" max="1.4" step="0.1" value="1.0" class="w-full cursor-pointer">
+    </div>
+  </div>
+
+  <div class="bg-zinc-900/75 border border-zinc-800 rounded-2xl p-3.5 flex flex-col gap-2.5">
+    <div class="flex items-center justify-between">
+      <label for="hookInput" class="text-xs font-bold uppercase tracking-wider text-zinc-400">Top Video Hook</label>
+      <button id="btnRandomHook" type="button" class="text-xs font-semibold text-amber-400 cursor-pointer">🎲 Randomize</button>
+    </div>
+    <input id="hookInput" type="text" maxlength="48" value="Which club wins the race? ⚽🏁" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-800 text-sm text-white">
+    <label class="flex items-center gap-2 text-xs text-zinc-300 cursor-pointer"><input id="toggleAutoHook" type="checkbox" checked class="accent-sky-500 w-4 h-4"><span>New clubs &amp; hook on every recording</span></label>
+  </div>
+</aside>
+
+<main class="flex-1 flex flex-col items-center justify-center p-3 sm:p-6 min-h-[75vh] lg:h-screen bg-[radial-gradient(circle_at_top,#0f2238_0%,#09090e_65%)]">
+  <div class="relative h-[82vh] max-h-[860px] aspect-[9/16] max-w-full rounded-[28px] overflow-hidden shadow-[0_25px_90px_rgba(0,0,0,.85)] border border-white/10 bg-black">
+    <canvas id="paintCanvas" class="w-full h-full block"></canvas>
+    <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-2 bg-black/65 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-full">
+      <button id="btnPlayPause" class="text-xs font-bold text-white px-2 py-0.5 cursor-pointer">⏸ Pause</button>
+      <span class="text-white/20">|</span>
+      <button id="btnQuickRestart" class="text-xs font-bold text-amber-300 px-2 py-0.5 cursor-pointer">↺ Replay</button>
+    </div>
+  </div>
+</main>
+
+<script>
+const TAU = Math.PI * 2;
+const CLUB_DATA = `MUN|Man United|Manchester United|S|#DA291C|#FBE122|shield|crown|3
+MCI|Man City|Manchester City|S|#6CABDD|#1C2C5B|round|sash|0
+LIV|Liverpool|Liverpool|S|#C8102E|#00B2A9|crest|star|2
+CHE|Chelsea|Chelsea|S|#034694|#DBA111|round|ring|2
+ARS|Arsenal|Arsenal|S|#EF0107|#FFFFFF|crest|ring|0
+TOT|Tottenham|Tottenham Hotspur|S|#FFFFFF|#132257|crest|star|0
+NEW|Newcastle|Newcastle United|V|#241F20|#FFFFFF|crest|stripes|0
+WHU|West Ham|West Ham United|L|#7A263A|#1BB1E7|shield|cross|0
+AVL|Aston Villa|Aston Villa|L|#670E36|#95BFE5|shield|star|1
+RMA|Real Madrid|Real Madrid|S|#FFFFFF|#FEBE10|round|crown|3
+BAR|Barcelona|FC Barcelona|V|#A50044|#004D98|barca|cross|0
+ATM|Atlético|Atlético de Madrid|V|#CB3524|#272E61|shield|sash|0
+SEV|Sevilla|Sevilla FC|B|#FFFFFF|#D4021D|crest|stripes|0
+VAL|Valencia|Valencia CF|L|#FFFFFF|#FF6600|crest|crown|0
+ATH|Athletic Club|Athletic Club|V|#EE2523|#FFFFFF|crest|stripes|0
+RSO|Real Sociedad|Real Sociedad|V|#0067B1|#FFFFFF|round|crown|0
+VIL|Villarreal|Villarreal CF|S|#FBE122|#005187|crest|crown|0
+JUV|Juventus|Juventus|V|#000000|#FFFFFF|oval|stripes|3
+MIL|AC Milan|AC Milan|V|#FB090B|#000000|oval|cross|1
+INT|Inter|Inter Milan|V|#0068A8|#000000|round|ring|2
+NAP|Napoli|SSC Napoli|S|#12A0D7|#003C82|round|ring|0
+ROM|Roma|AS Roma|L|#8E1F2F|#F0BC42|crest|crown|0
+LAZ|Lazio|SS Lazio|S|#87D8F7|#FFFFFF|crest|star|0
+ATA|Atalanta|Atalanta|V|#1E71B8|#000000|oval|stripes|0
+FIO|Fiorentina|Fiorentina|S|#4B2E83|#FFFFFF|diamond|star|0
+BAY|Bayern|Bayern Munich|S|#DC052D|#0066B2|round|diamond|3
+BVB|Dortmund|Borussia Dortmund|S|#FDE100|#000000|round|ring|2
+RBL|Leipzig|RB Leipzig|L|#FFFFFF|#DD0741|shield|ring|0
+B04|Leverkusen|Bayer Leverkusen|L|#E32221|#000000|round|cross|0
+SGE|Frankfurt|Eintracht Frankfurt|H|#E1000F|#000000|round|star|0
+PSG|PSG|Paris Saint-Germain|B|#004170|#DA291C|round|tower|0
+OM|Marseille|Olympique de Marseille|H|#FFFFFF|#2FAEE0|crest|star|1
+OL|Lyon|Olympique Lyonnais|V|#FFFFFF|#1D3F8B|crest|crown|0
+ASM|Monaco|AS Monaco|M|#E30613|#FFFFFF|crest|crown|0
+LOS|Lille|LOSC Lille|S|#E01E13|#24216A|crest|star|0
+BEN|Benfica|SL Benfica|S|#E30613|#FFFFFF|crest|sash|3
+POR|Porto|FC Porto|V|#003A8C|#FFFFFF|round|crown|2
+SCP|Sporting|Sporting CP|H|#00803D|#FFFFFF|crest|star|0
+AJA|Ajax|Ajax Amsterdam|B|#FFFFFF|#D2122E|round|ring|3
+PSV|PSV|PSV Eindhoven|V|#E30613|#FFFFFF|oval|stripes|2
+FEY|Feyenoord|Feyenoord|L|#E30613|#FFFFFF|round|ring|1
+CEL|Celtic|Celtic|H|#00A650|#FFFFFF|round|cross|1
+RAN|Rangers|Rangers|S|#1B458F|#FFFFFF|round|ring|3
+GAL|Galatasaray|Galatasaray|L|#FDB913|#A90432|oval|star|3
+FEN|Fenerbahçe|Fenerbahçe|V|#FFED00|#00205B|shield|star|3
+BJK|Beşiktaş|Beşiktaş|V|#000000|#FFFFFF|crest|stripes|3
+BOC|Boca Juniors|Boca Juniors|Z|#103F91|#F1C400|crest|star|3
+RIV|River Plate|River Plate|D|#FFFFFF|#E30613|crest|sash|0
+FLA|Flamengo|Flamengo|H|#D2122E|#000000|crest|stripes|1
+PAL|Palmeiras|Palmeiras|S|#006437|#FFFFFF|round|ring|1
+SAN|Santos|Santos FC|S|#FFFFFF|#000000|crest|crown|2
+ALN|Al Nassr|Al Nassr|S|#FFD400|#00247D|crest|crown|0
+MIA|Inter Miami|Inter Miami CF|S|#F7B5CD|#231F20|round|ring|0`;
+
+const CLUBS = CLUB_DATA.split('\n').map((l) => {
+  const [code, short, name, type, c1, c2, shape, accent, stars] = l.split('|');
+  return { code, short, name, type, c1, c2, shape, accent, stars: parseInt(stars, 10) || 0, emoji: '⚽' };
+}).sort((a, b) => a.name.localeCompare(b.name));
+
+function paintJerseyPattern(g, S, f) {
+  g.fillStyle = f.c1; g.fillRect(0, 0, S, S); g.fillStyle = f.c2;
+  if (f.type === 'V') for (let i = 1; i < 10; i += 2) g.fillRect(i * 32, 0, 32, S);
+  else if (f.type === 'H') for (let i = 1; i < 10; i += 2) g.fillRect(0, i * 32, S, 32);
+  else if (f.type === 'L') g.fillRect(S / 2, 0, S / 2, S);
+  else if (f.type === 'B') g.fillRect(S * 0.36, 0, S * 0.28, S);
+  else if (f.type === 'Z') g.fillRect(0, S * 0.36, S, S * 0.28);
+  else if (f.type === 'D') { g.beginPath(); g.moveTo(0, S * 0.18); g.lineTo(S * 0.18, 0); g.lineTo(S, S * 0.82); g.lineTo(S * 0.82, S); g.closePath(); g.fill(); }
+  else if (f.type === 'M') { g.beginPath(); g.moveTo(S, 0); g.lineTo(S, S); g.lineTo(0, S); g.closePath(); g.fill(); }
+}
+
+function traceCrestPath(g, cx, cy, r, shape) {
+  g.beginPath();
+  if (shape === 'round') g.arc(cx, cy, r, 0, TAU);
+  else if (shape === 'oval') g.ellipse(cx, cy, r * 0.78, r * 1.04, 0, 0, TAU);
+  else if (shape === 'diamond') { g.moveTo(cx, cy - r * 1.06); g.lineTo(cx + r * 0.88, cy); g.lineTo(cx, cy + r * 1.06); g.lineTo(cx - r * 0.88, cy); g.closePath(); }
+  else if (shape === 'barca') {
+    g.moveTo(cx - r * 0.82, cy - r * 0.88); g.quadraticCurveTo(cx, cy - r * 0.74, cx + r * 0.82, cy - r * 0.88);
+    g.lineTo(cx + r * 0.92, cy - r * 0.25); g.quadraticCurveTo(cx + r * 0.86, cy + r * 0.68, cx, cy + r * 1.06);
+    g.quadraticCurveTo(cx - r * 0.86, cy + r * 0.68, cx - r * 0.92, cy - r * 0.25); g.closePath();
+  } else if (shape === 'crest') {
+    g.moveTo(cx - r * 0.84, cy - r * 0.92); g.lineTo(cx + r * 0.84, cy - r * 0.92); g.lineTo(cx + r * 0.84, cy - r * 0.06);
+    g.quadraticCurveTo(cx + r * 0.78, cy + r * 0.76, cx, cy + r * 1.08); g.quadraticCurveTo(cx - r * 0.78, cy + r * 0.76, cx - r * 0.84, cy - r * 0.06); g.closePath();
+  } else {
+    g.moveTo(cx - r * 0.84, cy - r * 0.88); g.quadraticCurveTo(cx, cy - r * 1.04, cx + r * 0.84, cy - r * 0.88);
+    g.lineTo(cx + r * 0.82, cy + r * 0.04); g.quadraticCurveTo(cx + r * 0.68, cy + r * 0.82, cx, cy + r * 1.06);
+    g.quadraticCurveTo(cx - r * 0.68, cy + r * 0.82, cx - r * 0.82, cy + r * 0.04); g.closePath();
+  }
+}
+
+function drawStar(g, sx, sy, sr, color) {
+  g.save(); g.fillStyle = color; g.strokeStyle = 'rgba(0,0,0,0.75)'; g.lineWidth = 2.5; g.beginPath();
+  for (let i = 0; i < 5; i++) {
+    const a1 = (i * TAU) / 5 - Math.PI / 2, a2 = a1 + Math.PI / 5;
+    const ox = sx + Math.cos(a1) * sr, oy = sy + Math.sin(a1) * sr;
+    const ix = sx + Math.cos(a2) * (sr * 0.44), iy = sy + Math.sin(a2) * (sr * 0.44);
+    if (i === 0) g.moveTo(ox, oy); else g.lineTo(ox, oy); g.lineTo(ix, iy);
+  }
+  g.closePath(); g.fill(); g.stroke(); g.restore();
+}
+
+function drawCrown(g, cx, topY) {
+  g.save(); g.fillStyle = '#facc15'; g.strokeStyle = '#78350f'; g.lineWidth = 3; g.beginPath();
+  g.moveTo(cx - 32, topY + 8); g.lineTo(cx - 38, topY - 16); g.lineTo(cx - 16, topY - 4);
+  g.lineTo(cx, topY - 24); g.lineTo(cx + 16, topY - 4); g.lineTo(cx + 38, topY - 16); g.lineTo(cx + 32, topY + 8);
+  g.closePath(); g.fill(); g.stroke(); g.fillStyle = '#ef4444'; g.beginPath(); g.arc(cx, topY - 2, 4, 0, TAU); g.fill(); g.restore();
+}
+
+function drawCrestDetails(g, cx, cy, r, f) {
+  g.save();
+  if (f.accent === 'tower') {
+    g.strokeStyle = '#DA291C'; g.lineWidth = 6; g.lineCap = 'round'; g.beginPath();
+    g.moveTo(cx, cy - r * 0.68); g.lineTo(cx - r * 0.34, cy + r * 0.56);
+    g.moveTo(cx, cy - r * 0.68); g.lineTo(cx + r * 0.34, cy + r * 0.56);
+    g.moveTo(cx - r * 0.24, cy + r * 0.14); g.lineTo(cx + r * 0.24, cy + r * 0.14); g.stroke();
+  } else if (f.accent === 'sash') {
+    g.strokeStyle = f.code === 'RMA' ? '#4f46e5' : f.c2; g.lineWidth = 18; g.beginPath();
+    g.moveTo(cx - r * 0.75, cy - r * 0.75); g.lineTo(cx + r * 0.75, cy + r * 0.75); g.stroke();
+  } else if (f.accent === 'cross') {
+    g.fillStyle = f.code === 'BAR' ? '#ffffff' : f.c2;
+    g.fillRect(cx - 7, cy - r * 0.68, 14, r * 1.36); g.fillRect(cx - r * 0.68, cy - 7, r * 1.36, 14);
+  } else if (f.accent === 'diamond') {
+    g.fillStyle = '#0066B2'; g.beginPath(); g.moveTo(cx, cy - r * 0.68); g.lineTo(cx + r * 0.52, cy);
+    g.lineTo(cx, cy + r * 0.68); g.lineTo(cx - r * 0.52, cy); g.closePath(); g.fill();
+  } else if (f.accent === 'ring') {
+    g.strokeStyle = f.c2; g.lineWidth = 5; g.beginPath(); g.arc(cx, cy, r * 0.74, 0, TAU); g.stroke();
+  } else if (f.accent === 'stripes') {
+    g.fillStyle = f.c2; for (let k = -2; k <= 2; k += 2) g.fillRect(cx + k * 16 - 5, cy - r * 0.72, 10, r * 1.44);
+  }
+  g.restore();
+}
+
+function makeTex(f) {
+  const S = 320, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  paintJerseyPattern(g, S, f);
+  const vig = g.createRadialGradient(S / 2, S / 2, 40, S / 2, S / 2, S * 0.62);
+  vig.addColorStop(0, 'rgba(0,0,0,0.05)'); vig.addColorStop(1, 'rgba(0,0,0,0.48)');
+  g.fillStyle = vig; g.fillRect(0, 0, S, S);
+
+  const cx = S / 2, cy = f.accent === 'crown' ? S / 2 + 12 : S / 2, r = 102;
+  if (f.accent === 'crown') drawCrown(g, cx, cy - r + 4);
+  if (f.stars > 0 && f.accent !== 'crown') {
+    const starY = cy - r - 12;
+    const offsets = f.stars === 1 ? [0] : f.stars === 2 ? [-16, 16] : [-28, 0, 28];
+    offsets.forEach((dx, idx) => drawStar(g, cx + dx, starY + (f.stars === 3 && idx === 1 ? -5 : 0), 11, '#facc15'));
+  }
+
+  g.save(); g.shadowColor = 'rgba(0,0,0,0.75)'; g.shadowBlur = 18; g.shadowOffsetY = 6;
+  traceCrestPath(g, cx, cy, r, f.shape); g.fillStyle = f.c1; g.fill(); g.restore();
+
+  g.save(); traceCrestPath(g, cx, cy, r - 6, f.shape); g.clip();
+  paintJerseyPattern(g, S, f); drawCrestDetails(g, cx, cy, r - 6, f);
+  const badgeShade = g.createRadialGradient(cx, cy, 10, cx, cy, r);
+  badgeShade.addColorStop(0, 'rgba(9, 13, 26, 0.74)'); badgeShade.addColorStop(0.75, 'rgba(9, 13, 26, 0.45)'); badgeShade.addColorStop(1, 'rgba(9, 13, 26, 0.25)');
+  g.fillStyle = badgeShade; g.fillRect(0, 0, S, S); g.restore();
+
+  traceCrestPath(g, cx, cy, r, f.shape); g.lineWidth = 8; g.strokeStyle = '#facc15'; g.stroke();
+  traceCrestPath(g, cx, cy, r - 7, f.shape); g.lineWidth = 3; g.strokeStyle = '#ffffff'; g.stroke();
+
+  const label = f.code.length > 3 ? f.code.slice(0, 3) : f.code;
+  g.font = '900 52px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+  g.lineWidth = 9; g.strokeStyle = 'rgba(0,0,0,0.92)'; g.strokeText(label, cx, cy + 3);
+  g.fillStyle = '#ffffff'; g.fillText(label, cx, cy + 3);
+  return c;
+}
+
+// ===== AUDIO =====
+let ac = null, bus = null, lastWall = 0, lastPaint = 0, mStep = 0, mel = [], mLast = -1;
+const MEL = [
+  [659.25, 622.25, 659.25, 622.25, 659.25, 493.88, 587.33, 523.25, 440, 261.63, 329.63, 440, 493.88, 329.63, 415.3, 493.88],
+  [659.25, 659.25, 698.46, 783.99, 783.99, 698.46, 659.25, 587.33, 523.25, 523.25, 587.33, 659.25, 659.25, 587.33, 587.33],
+  [659.25, 493.88, 523.25, 587.33, 523.25, 493.88, 440, 440, 523.25, 659.25, 587.33, 523.25, 493.88, 493.88, 523.25, 587.33],
+  [261.63, 261.63, 392, 392, 440, 440, 392, 349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63],
+  [739.99, 659.25, 587.33, 554.37, 440, 493.88, 587.33, 554.37, 493.88, 440, 493.88, 440, 392, 440, 392, 370],
+  [440, 587.33, 659.25, 698.46, 587.33, 659.25, 587.33, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99, 698.46, 659.25, 587.33]
+];
+const SCALE = [293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+function ensureAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!ac && AC) ac = new AC();
+  if (ac && !bus) { bus = ac.createGain(); bus.connect(ac.destination); }
+  if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
+  return ac;
+}
+function pickMelody() { let i = Math.floor(Math.random() * MEL.length); if (i === mLast) i = (i + 1) % MEL.length; mLast = i; mel = MEL[i]; mStep = 0; }
+function speak(t) {
+  if (state.mute || !window.speechSynthesis) return;
+  const s = (t || '').replace(/[^\p{L}\p{N}\s?!.,:'-]/gu, '').trim(); if (!s) return;
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); u.lang = 'en-US'; u.rate = 1.02; u.pitch = 1.06; u.volume = 0.95; speechSynthesis.speak(u); } catch (_) {}
+}
+function tone(type, f, dur, vol, f2, t0 = 0) {
+  const t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.8);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+  o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.01);
+}
+function playSound(type, ratio = 0) {
+  if (state.mute || !ensureAudio() || !bus) return;
+  const now = ac.currentTime;
+  if (type === 'wall') { if (now - lastWall < 0.055 || !mel.length) return; lastWall = now; tone('triangle', mel[mStep++ % mel.length], 0.22, 0.14); }
+  else if (type === 'paint') { if (now - lastPaint < 0.045) return; lastPaint = now; const f = SCALE[Math.min(SCALE.length - 1, Math.floor(ratio * SCALE.length))]; tone('sine', f, 0.075, 0.055, f * 1.15); }
+  else if (type === 'countdown') tone('triangle', 440, 0.15, 0.16);
+  else if (type === 'go') tone('triangle', 880, 0.26, 0.22, 1046.5);
+  else if (type === 'win') [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('triangle', f, 0.42, 0.18, 0, i * 0.1));
+}
+
+// ===== MÉTADONNÉES YOUTUBE SHORTS (TITRE, DESCRIPTION, HASHTAGS) =====
+function buildMetadata(slot) {
+  const winName = winner ? winner.t.f.name : curFlag().name;
+  const top3 = order.slice(0, 3).map((m, i) => `#${i + 1} ${m.t.f.name}`).join(' • ');
+  const hook = (state.hook || 'Which club wins?').trim();
+
+  const templates = {
+    morning: {
+      title: `Morning Race: ${hook} | ${winName} #Shorts`,
+      desc: `Morning showdown! ${winName} takes the win.\nPodium: ${top3}\n\nDrop your club in the comments! 👇`
+    },
+    afternoon: {
+      title: `8 Clubs, 1 Winner! Did ${winName} Win Yours? #Shorts`,
+      desc: `Midday madness on the track! ${winName} crosses first.\nPodium: ${top3}\n\nComment your team before the finish! 💬`
+    },
+    evening: {
+      title: `Night Final: ${hook} (${winName}) #Shorts`,
+      desc: `Evening clash result: ${winName} finishes #1!\nPodium: ${top3}\n\nSubscribe for daily football marble races! ⚽🏁`
+    }
+  };
+
+  const chosen = templates[slot] || templates.morning;
+  const hashtags = ['#FootballMarbleRace', '#Football', '#Soccer', '#MarbleRace', '#Shorts'];
+  return {
+    title: chosen.title.slice(0, 100),
+    description: `${chosen.desc}\n\n${hashtags.join(' ')}`,
+    tags: ['football', 'soccer', 'marble race', 'shorts', winName]
+  };
+}
+
+// ===== ENREGISTREMENT VIDÉO =====
+let rec = null, chunks = [], isRec = false, isStopping = false, recSec = 0, recTick = null, audioDest = null, recStream = null;
+function getAudioDest() {
+  if (!ensureAudio() || !bus) return null;
+  if (!audioDest) { audioDest = ac.createMediaStreamDestination(); bus.connect(audioDest); const o = ac.createOscillator(), g = ac.createGain(); g.gain.value = 0.00001; o.connect(g); g.connect(audioDest); o.start(); }
+  return audioDest;
+}
+function bestMime() {
+  if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return { mimeType: '', ext: 'webm' };
+  const list = [['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'mp4'], ['video/mp4', 'mp4'], ['video/webm;codecs=vp9,opus', 'webm'], ['video/webm;codecs=vp8,opus', 'webm'], ['video/webm', 'webm']];
+  for (const [m, e] of list) if (MediaRecorder.isTypeSupported(m)) return { mimeType: m, ext: e };
+  return { mimeType: '', ext: 'webm' };
+}
+function randomHook() { state.hook = HOOKS[Math.floor(Math.random() * HOOKS.length)]; $('hookInput').value = state.hook; }
+function setRecUI(on) {
+  $('recIndicator').classList.toggle('hidden', !on);
+  const b = $('btnRecord'); b.disabled = false;
+  b.innerHTML = on ? '<span>⏹</span> <span>Stop &amp; Download</span>' : '<span>⏺</span> <span>Record Short</span>';
+  b.classList.toggle('from-rose-600', on); b.classList.toggle('to-red-600', on); b.classList.toggle('from-sky-500', !on); b.classList.toggle('to-fuchsia-600', !on);
+}
+function startRecording() {
+  if (isRec || isStopping) return;
+  try {
+    ensureAudio();
+    if (state.autoHook) { randomHook(); pickTeams(); }
+    resetRound(); autoStop = false; chunks = [];
+    const vt = canvas.captureStream(30).getVideoTracks();
+    if (!vt.length) { $('exportHint').textContent = 'Canvas capture is not supported in this browser.'; return; }
+    const d = getAudioDest(); recStream = new MediaStream([...vt, ...(d ? d.stream.getAudioTracks() : [])]);
+    const ch = bestMime(), opt = { videoBitsPerSecond: 6500000 }; if (ch.mimeType) opt.mimeType = ch.mimeType;
+    rec = new MediaRecorder(recStream, opt);
+    rec.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
+    rec.onstop = () => {
+      recStream && recStream.getTracks().forEach((t) => { if (t.kind === 'video') t.stop(); }); recStream = null;
+      const mime = (rec && rec.mimeType) || ch.mimeType || 'video/webm', ext = mime.includes('mp4') ? 'mp4' : 'webm';
+      const slot = new URLSearchParams(location.search).get('slot') || 'morning';
+      window.exportedShort = { fileName: `short-${slot}.${ext}`, ...buildMetadata(slot) };
+      if (chunks.length) {
+        const url = URL.createObjectURL(new Blob(chunks, { type: mime })), a = document.createElement('a');
+        a.href = url; a.download = `flag-reveal-${curFlag().code.toLowerCase()}.${ext}`; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+        $('exportHint').textContent = `Short saved as ${ext.toUpperCase()} — ready for YouTube Shorts & TikTok!`;
+      }
+      isRec = false; isStopping = false; rec = null; setRecUI(false); $('recStatusText').textContent = 'Ready for Shorts / TikTok export';
+    };
+    rec.start(); isRec = true; recSec = 0; $('recTimer').textContent = '00:00'; setRecUI(true); $('recStatusText').textContent = 'Recording… (stops by itself at the end)';
+    clearInterval(recTick); recTick = setInterval(() => { recSec++; $('recTimer').textContent = String(Math.floor(recSec / 60)).padStart(2, '0') + ':' + String(recSec % 60).padStart(2, '0'); }, 1000);
+  } catch (_) { isRec = false; isStopping = false; $('btnRecord').disabled = false; $('exportHint').textContent = 'Recording unavailable in this browser: use Chrome or your screen recorder.'; }
+}
+function stopRecording() {
+  if (!isRec || isStopping) return;
+  isStopping = true; clearInterval(recTick); $('btnRecord').disabled = true; $('recStatusText').textContent = 'Finalizing video...';
+  try { if (rec && rec.state === 'recording') rec.stop(); } catch (_) { isRec = false; isStopping = false; $('btnRecord').disabled = false; }
+}
+
+// ===== COURSE DE BILLES : CONFIG & ÉTAT =====
+const W = 1080, H = 1920, AX = 90, AW = 900, AY = 380, AH = 1180;
+const $ = (id) => document.getElementById(id);
+const canvas = $('paintCanvas'), ctx = canvas.getContext('2d');
+canvas.width = W; canvas.height = H;
+const HOOKS = ['Which club wins the race? ⚽🏁', 'Pick your club before the start! 👇', 'Only one badge crosses first... 🏆🏁', '8 clubs, 1 winner! Who is it? 🤔', 'Comment your club before the finish! 💬'];
+const N = 8, R = 30, G = 0.28, VMAX = 9, E = 0.5, SUB = 4;
+const START_CIRCLE = { cx: AW / 2, cy: 245, r: 190, orbitR: 130, omega: TAU / 720 };
+const state = { tight: 0.6, speed: 1, mapMode: 'random', hook: HOOKS[0], autoHook: true, run: true, mute: false, intro: 0, introDur: 120, lastBeep: -1, t: 0, over: false, celebrated: false, racing: false, endT: 0 };
+let teams = [], ms = [], pegs = [], segs = [], spins = [], WH = 0, FY = 0, camY = 0, order = [], fin = [], winner = null, lastLead = -1, leadChanges = 0, spoken = '', lastMap = -1, circleAngle = 0;
+const curFlag = () => (winner ? winner.t.f : (teams[0] ? teams[0].f : CLUBS[0]));
+
+function setTeams(idx) {
+  const seen = new Set(), out = [];
+  idx.forEach((i) => { if (seen.has(i)) i = -1; if (i >= 0) seen.add(i); out.push(i); });
+  const free = CLUBS.map((_, i) => i).filter((i) => !seen.has(i)).sort(() => Math.random() - 0.5);
+  teams = out.map((i) => { const k = i >= 0 ? i : free.pop(); return { k, f: CLUBS[k], tex: makeTex(CLUBS[k]) }; });
+  document.querySelectorAll('.tsel').forEach((s, n) => { if (teams[n]) s.value = String(teams[n].k); });
+}
+function pickTeams() { setTeams(Array(N).fill(-1)); }
+
+const rnd = (a, b) => a + Math.random() * (b - a);
+const rndInt = (a, b) => Math.floor(rnd(a, b + 1));
+
+function buildTrack() {
+  pegs = []; segs = []; spins = [];
+  const seg = (a, b, c, d) => segs.push([a, b, c, d]);
+  const fun = (y, gap, cx = AW / 2, h = 170) => {
+    seg(0, y, cx - gap / 2, y + h);
+    seg(AW, y, cx + gap / 2, y + h);
+  };
+
+  let mapId;
+  if (state.mapMode === 'random') {
+    mapId = rndInt(0, 4);
+    if (mapId === lastMap) mapId = (mapId + 1) % 5;
+  } else {
+    mapId = Math.max(0, Math.min(4, parseInt(state.mapMode, 10) || 0));
+  }
+  lastMap = mapId;
+
+  seg(0, 470, AW, 470);
+  let y = 560;
+
+  if (mapId === 0) {
+    for (let rep = 0; rep < 5; rep++) {
+      const jitter = rnd(6, 13);
+      for (let r = 0; r < 7; r++) {
+        const off = r % 2 ? 56 : 0;
+        for (let x = 86 + off; x <= AW - 80; x += 112) pegs.push([x + rnd(-jitter, jitter), y + r * 88, 14]);
+      }
+      y += 7 * 88 + 45;
+      fun(y, rndInt(125, 150), AW / 2 + rnd(-50, 50), 170);
+      y += 170 + 135;
+
+      const s1 = rnd(0.24, 0.32), s2 = rnd(0.68, 0.76), s3 = rnd(0.28, 0.72);
+      const d1 = Math.random() < 0.5 ? 1 : -1;
+      [[s1, d1], [s2, -d1], [s3, rep % 2 === 0 ? -d1 : d1]].forEach(([fx, d], i) => {
+        spins.push({ cx: AW * fx, cy: y + i * 205, len: rndInt(115, 135), w: 0.036 * d * rnd(0.85, 1.25), a: rnd(0, TAU) });
+      });
+      y += 3 * 205 + 85;
+
+      const nr = rep === 0 ? 3 : 2;
+      const startLeft = rep % 2 === 0 ? Math.random() < 0.5 : !(rep % 2);
+      for (let i = 0; i < nr; i++) {
+        const yy = y + i * 185;
+        if (startLeft ? i % 2 === 0 : i % 2 === 1) seg(0, yy, AW * 0.72, yy + 140);
+        else seg(AW, yy, AW * 0.28, yy + 140);
+      }
+      y += nr * 185 + 85;
+    }
+  } else if (mapId === 1) {
+    for (let rep = 0; rep < 5; rep++) {
+      const cx = AW / 2 + rnd(-65, 65);
+      fun(y, rndInt(135, 170), cx, 165);
+      y += 245;
+      const wSplit = rndInt(145, 190), hSplit = rndInt(135, 165);
+      seg(cx, y, Math.max(70, cx - wSplit), y + hSplit);
+      seg(cx, y, Math.min(AW - 70, cx + wSplit), y + hSplit);
+      pegs.push([cx, y + hSplit + 75, 16]);
+      y += hSplit + 150;
+
+      for (let r = 0; r < 5; r++) {
+        const off = r % 2 ? 56 : 0;
+        for (let x = 90 + off; x <= AW - 84; x += 116) pegs.push([x + rnd(-8, 8), y + r * 86, 14]);
+      }
+      y += 5 * 86 + 70;
+      spins.push(
+        { cx: AW * 0.3, cy: y, len: 120, w: (Math.random() < 0.5 ? 1 : -1) * 0.042, a: rnd(0, TAU) },
+        { cx: AW * 0.7, cy: y, len: 120, w: (Math.random() < 0.5 ? 1 : -1) * 0.042, a: rnd(0, TAU) }
+      );
+      y += 220;
+    }
+  } else if (mapId === 2) {
+    for (let i = 0; i < 15; i++) {
+      const pattern = i % 3;
+      if (pattern === 0) {
+        spins.push(
+          { cx: AW * rnd(0.25, 0.35), cy: y, len: rndInt(115, 140), w: (Math.random() < 0.5 ? 1 : -1) * rnd(0.032, 0.048), a: rnd(0, TAU) },
+          { cx: AW * rnd(0.65, 0.75), cy: y + 40, len: rndInt(115, 140), w: (Math.random() < 0.5 ? 1 : -1) * rnd(0.032, 0.048), a: rnd(0, TAU) }
+        );
+      } else if (pattern === 1) {
+        spins.push({ cx: AW * rnd(0.42, 0.58), cy: y, len: rndInt(125, 150), w: (Math.random() < 0.5 ? 1 : -1) * rnd(0.035, 0.05), a: rnd(0, TAU) });
+        pegs.push([95, y, 14], [AW - 95, y, 14]);
+      } else {
+        const gap = rndInt(150, 190), cx = AW * rnd(0.35, 0.65);
+        seg(0, y - 30, cx - gap / 2, y + 65);
+        seg(AW, y - 30, cx + gap / 2, y + 65);
+        spins.push({ cx, cy: y + 125, len: 95, w: (Math.random() < 0.5 ? 1 : -1) * 0.04, a: rnd(0, TAU) });
+      }
+      y += 240;
+    }
+  } else if (mapId === 3) {
+    let left = Math.random() < 0.5;
+    for (let i = 0; i < 13; i++) {
+      const drop = rndInt(120, 155);
+      const reach = rnd(0.62, 0.75);
+      if (left) seg(0, y, AW * reach, y + drop);
+      else seg(AW, y, AW * (1 - reach), y + drop);
+      left = !left;
+      y += 225;
+
+      if (i % 2 === 1) {
+        for (let r = 0; r < 3; r++) {
+          const off = r % 2 ? 56 : 0;
+          for (let x = 90 + off; x <= AW - 84; x += 116) pegs.push([x + rnd(-8, 8), y + r * 82, 13]);
+        }
+        y += 3 * 82 + 65;
+      }
+    }
+  } else {
+    for (let block = 0; block < 2; block++) {
+      const fieldH = 950, placed = [];
+      let tries = 0;
+      while (placed.length < 44 && tries < 1200) {
+        tries++;
+        const pr = rndInt(12, 20), px = rnd(90, AW - 90), py = y + rnd(20, fieldH - 20);
+        if (placed.every(([ox, oy, or]) => Math.hypot(px - ox, py - oy) > pr + or + R * 2.5)) {
+          placed.push([px, py, pr]); pegs.push([px, py, pr]);
+        }
+      }
+      y += fieldH + 65;
+      for (let i = 0; i < 3; i++) {
+        const gap = rndInt(140, 180), cx = AW * rnd(0.3, 0.7);
+        seg(0, y, cx - gap / 2, y + 115); seg(AW, y, cx + gap / 2, y + 115);
+        spins.push({ cx, cy: y + 175, len: 110, w: (Math.random() < 0.5 ? 1 : -1) * 0.038, a: rnd(0, TAU) });
+        y += 265;
+      }
+    }
+  }
+
+  fun(y, rndInt(130, 165), AW / 2 + rnd(-40, 40), 175);
+  y += 420;
+  FY = y;
+  WH = y + 320;
+  seg(0, WH - 40, AW, WH - 40);
+}
+
+function syncCircleIntro(stepAngle = 0) {
+  circleAngle += stepAngle;
+  const { cx, cy, orbitR } = START_CIRCLE;
+  const vMag = orbitR * START_CIRCLE.omega;
+  ms.forEach((m, idx) => {
+    const theta = circleAngle + (idx * TAU) / N;
+    m.x = cx + Math.cos(theta) * orbitR;
+    m.y = cy + Math.sin(theta) * orbitR;
+    m.vx = -Math.sin(theta) * vMag;
+    m.vy = Math.cos(theta) * vMag;
+  });
+}
+
+function resetRound() {
+  buildTrack();
+  circleAngle = -Math.PI / 2;
+  const slots = Array.from({ length: N }, (_, i) => i).sort(() => Math.random() - 0.5);
+  ms = teams.map((t, i) => ({ t, i, x: 75 + slots[i] * 107, y: 215, vx: 0, vy: 0, fin: 0, still: 0 }));
+  fin = []; winner = null; lastLead = -1; leadChanges = 0; order = [...ms]; camY = 0; spoken = '';
+  Object.assign(state, { run: true, intro: state.introDur, lastBeep: -1, t: 0, over: false, celebrated: false, racing: false, endT: 0 });
+  syncCircleIntro(0);
+  pickMelody(); $('btnPlayPause').textContent = '⏸ Pause';
+}
+
+function bounce(m, nx, ny, pen, vsx, vsy) {
+  m.x += nx * pen; m.y += ny * pen;
+  const rv = (m.vx - vsx) * nx + (m.vy - vsy) * ny;
+  if (rv < 0) { m.vx -= (1 + E) * rv * nx; m.vy -= (1 + E) * rv * ny; if (-rv > 1.2) playSound('wall'); }
+}
+function segHit(m, x1, y1, x2, y2, w, cx, cy) {
+  const ex = x2 - x1, ey = y2 - y1;
+  let t = ((m.x - x1) * ex + (m.y - y1) * ey) / (ex * ex + ey * ey); t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const px = x1 + ex * t, py = y1 + ey * t, dx = m.x - px, dy = m.y - py, d = Math.hypot(dx, dy);
+  if (d >= R + 4 || d === 0) return;
+  bounce(m, dx / d, dy / d, R + 4 - d, -w * (py - cy), w * (px - cx));
+}
+function stepPhysics(ts) {
+  const h = ts / SUB, k = state.tight;
+  for (let s = 0; s < SUB; s++) {
+    spins.forEach((p) => { p.a += p.w * h; });
+    let mean = 0; ms.forEach((m) => { mean += m.y; }); mean /= ms.length;
+    for (const m of ms) {
+      const d = Math.max(-1, Math.min(1, (m.y - mean) / 280));
+      m.vy += G * (1 - k * 0.55 * d) * h;
+      const vm = VMAX * (1 - k * 0.35 * d), sp = Math.hypot(m.vx, m.vy);
+      if (sp > vm) { m.vx *= vm / sp; m.vy *= vm / sp; }
+      m.x += m.vx * h; m.y += m.vy * h;
+    }
+    for (const m of ms) {
+      if (m.x < R) { m.x = R; if (m.vx < 0) m.vx *= -E; }
+      if (m.x > AW - R) { m.x = AW - R; if (m.vx > 0) m.vx *= -E; }
+      for (const p of pegs) {
+        const dx = m.x - p[0], dy = m.y - p[1], rr = R + p[2];
+        if (Math.abs(dx) > rr || Math.abs(dy) > rr) continue;
+        const d = Math.hypot(dx, dy); if (d < rr && d > 0) bounce(m, dx / d, dy / d, rr - d, 0, 0);
+      }
+      for (const g of segs) segHit(m, g[0], g[1], g[2], g[3], 0, 0, 0);
+      for (const p of spins) { const c = Math.cos(p.a), sn = Math.sin(p.a); segHit(m, p.cx - c * p.len, p.cy - sn * p.len, p.cx + c * p.len, p.cy + sn * p.len, p.w, p.cx, p.cy); }
+    }
+    for (let i = 0; i < ms.length; i++) for (let j = i + 1; j < ms.length; j++) {
+      const a = ms[i], b = ms[j], dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+      if (d2 >= 4 * R * R || d2 === 0) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, pen = (2 * R - d) / 2;
+      a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
+      const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (rv < 0) { const imp = (-(1 + 0.85) * rv) / 2; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; if (-rv > 1.5) playSound('paint', Math.random()); }
+    }
+  }
+}
+function ranking() {
+  order = [...ms].sort((a, b) => (a.fin && b.fin ? a.fin - b.fin : a.fin ? -1 : b.fin ? 1 : b.y - a.y));
+  if (order[0].i !== lastLead) { if (lastLead >= 0) leadChanges++; lastLead = order[0].i; }
+}
+function update() {
+  if (!state.run) return;
+  if (state.intro > 0) {
+    state.intro--;
+    const p = state.hook.trim() || 'Which club wins?';
+    if (spoken !== p) { spoken = p; speak(p); }
+    const half = Math.ceil(state.intro / 60);
+    if (half !== state.lastBeep) {
+      state.lastBeep = half;
+      if (half === 2) playSound('countdown');
+      else if (half === 1) playSound('go');
+    }
+    syncCircleIntro(START_CIRCLE.omega);
+    if (state.intro === 0) { state.racing = true; segs.shift(); }
+    return;
+  }
+  if (state.over) return;
+  const ts = state.speed;
+  state.t += ts / 60; stepPhysics(ts);
+  for (const m of ms) {
+    if (!m.fin && m.y > FY) { m.fin = fin.length + 1; fin.push(m); if (fin.length === 1) { winner = m; playSound('win'); } }
+    m.still = !m.fin && Math.hypot(m.vx, m.vy) < 0.7 ? m.still + 1 : 0;
+    if (m.still > 45) {
+      const dir = AW / 2 - m.x >= 0 ? 1 : -1;
+      m.vx += dir * 3 + (Math.random() - 0.5) * 2; m.vy -= 2.5; m.kicks = (m.kicks || 0) + 1; m.still = 0;
+      if (m.kicks % 3 === 0) { m.x += dir * 80; m.y -= 25; }
+    }
+  }
+  ranking();
+  if (fin.length) state.endT++;
+  if (state.endT > 180 || fin.length === N || state.t > 75) {
+    if (!winner) winner = order[0];
+    state.over = true; state.run = false; $('btnPlayPause').textContent = '▶ Resume';
+    if (!state.celebrated) { state.celebrated = true; playSound('win'); }
+  }
+}
+
+function drawMarble(g, t, x, y, r) {
+  g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.clip(); g.drawImage(t.tex, x - r, y - r, 2 * r, 2 * r);
+  const gr = g.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+  gr.addColorStop(0, 'rgba(255,255,255,.45)'); gr.addColorStop(0.4, 'rgba(255,255,255,0)'); gr.addColorStop(1, 'rgba(0,0,0,.35)');
+  g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.restore();
+  g.beginPath(); g.arc(x, y, r, 0, TAU); g.lineWidth = Math.max(2, r * 0.09); g.strokeStyle = '#fff'; g.stroke();
+}
+function drawStartCircle() {
+  const { cx, cy, r } = START_CIRCLE;
+  ctx.save(); ctx.fillStyle = '#0c1020'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill();
+  ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 10; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.stroke();
+  for (let i = 0; i < 8; i++) {
+    const a = circleAngle + (i * TAU) / 8;
+    ctx.strokeStyle = i % 2 === 0 ? '#facc15' : '#ffffff'; ctx.lineWidth = 5; ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (r - 14), cy + Math.sin(a) * (r - 14));
+    ctx.lineTo(cx + Math.cos(a) * (r + 6), cy + Math.sin(a) * (r + 6)); ctx.stroke();
+  }
+  ctx.restore();
+}
+function bgGradient() { const g = ctx.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#070b16'); g.addColorStop(0.5, '#0c1324'); g.addColorStop(1, '#060811'); ctx.fillStyle = g; ctx.fillRect(0, 0, W, H); }
+function drawWorld() {
+  const lead = state.intro > 0 ? 250 : Math.max(...ms.map((m) => m.y));
+  const target = state.intro > 0 ? 0 : Math.max(0, Math.min(WH - AH, lead - AH * 0.38));
+  camY += (target - camY) * 0.12;
+  ctx.save(); ctx.beginPath(); ctx.rect(AX, AY, AW, AH); ctx.clip(); ctx.fillStyle = '#0c1020'; ctx.fillRect(AX, AY, AW, AH);
+  ctx.translate(AX, AY - camY);
+  for (let i = 0; i < 30; i++) for (let j = 0; j < 2; j++) { ctx.fillStyle = (i + j) % 2 ? '#fff' : '#111'; ctx.fillRect(i * 30, FY - 30 + j * 30, 30, 30); }
+  ctx.font = '900 34px Inter, sans-serif'; ctx.fillStyle = '#facc15'; ctx.textAlign = 'center'; ctx.fillText('FINISH', AW / 2, FY - 48);
+  ctx.lineCap = 'round'; ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 8;
+  segs.forEach((s) => { ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke(); });
+  ctx.fillStyle = '#94a3b8'; pegs.forEach((p) => { ctx.beginPath(); ctx.arc(p[0], p[1], p[2], 0, TAU); ctx.fill(); });
+  ctx.strokeStyle = '#f43f5e'; ctx.lineWidth = 12;
+  spins.forEach((p) => { const c = Math.cos(p.a) * p.len, s = Math.sin(p.a) * p.len; ctx.beginPath(); ctx.moveTo(p.cx - c, p.cy - s); ctx.lineTo(p.cx + c, p.cy + s); ctx.stroke(); });
+  if (state.intro > 0) drawStartCircle();
+  [...ms].sort((a, b) => a.y - b.y).forEach((m) => drawMarble(ctx, m.t, m.x, m.y, R));
+  ctx.restore();
+  ctx.save(); ctx.strokeStyle = state.over ? '#facc15' : '#38bdf8'; ctx.lineWidth = 8; ctx.strokeRect(AX, AY, AW, AH); ctx.restore();
+}
+function drawHookCard(label) {
+  const cardW = AW - 40, lines = [];
+  if (label.length > 28) { const wd = label.split(' '), m = Math.ceil(wd.length / 2); lines.push(wd.slice(0, m).join(' '), wd.slice(m).join(' ')); }
+  else lines.push(label);
+  const cardH = lines.length > 1 ? 196 : 154, cx = W / 2, cy = 1120;
+  ctx.save(); ctx.shadowColor = 'rgba(0, 0, 0, 0.75)'; ctx.shadowBlur = 28; ctx.shadowOffsetY = 10;
+  ctx.fillStyle = '#0d1528'; ctx.beginPath(); ctx.roundRect(cx - cardW / 2, cy - cardH / 2, cardW, cardH, 30); ctx.fill();
+  ctx.shadowColor = 'transparent'; ctx.lineWidth = 4; ctx.strokeStyle = '#38bdf8'; ctx.stroke();
+  ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.roundRect(cx - 86, cy - cardH / 2 - 18, 172, 34, 17); ctx.fill();
+  ctx.font = '900 18px Inter, sans-serif'; ctx.fillStyle = '#070b16'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('8 CLUBS • 1 WINNER', cx, cy - cardH / 2 - 1);
+  ctx.font = '900 46px Inter, sans-serif'; ctx.fillStyle = '#ffffff';
+  if (lines.length > 1) { ctx.fillText(lines[0], cx, cy - 22); ctx.fillText(lines[1], cx, cy + 36); }
+  else ctx.fillText(lines[0], cx, cy + 8);
+  ctx.restore();
+}
+function drawHud() {
+  ctx.save(); ctx.fillStyle = 'rgba(12,18,34,.85)'; ctx.beginPath(); ctx.roundRect(AX, 230, AW, 112, 24); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.12)'; ctx.lineWidth = 2; ctx.stroke(); ctx.textAlign = 'center';
+  const stat = (l, v, x, col) => { ctx.font = '800 20px Inter, sans-serif'; ctx.fillStyle = '#94a3b8'; ctx.fillText(l, x, 264); ctx.font = '900 40px Inter, sans-serif'; ctx.fillStyle = col; ctx.fillText(v, x, 311); };
+  const lead = order[0] ? order[0].t.f.short : '-';
+  stat('LEADER', lead.length > 14 ? lead.slice(0, 13) + '…' : lead, AX + 180, '#facc15');
+  stat('TIME', state.t.toFixed(1) + 's', W / 2, '#fff');
+  stat('PROGRESS', Math.min(100, Math.round((Math.max(...ms.map((m) => m.y)) / FY) * 100)) + '%', AX + AW - 180, '#38bdf8');
+  ctx.restore();
+  const cw = AW / N;
+  order.forEach((m, r) => {
+    const x = AX + (r + 0.5) * cw, y = 1690;
+    drawMarble(ctx, m.t, x, y, 40);
+    if (r === 0) { ctx.strokeStyle = '#facc15'; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(x, y, 46, 0, TAU); ctx.stroke(); }
+    ctx.textAlign = 'center'; ctx.font = '900 30px Inter, sans-serif'; ctx.fillStyle = r === 0 ? '#facc15' : '#fff'; ctx.fillText('#' + (r + 1), x, y + 78);
+    ctx.font = '800 18px Inter, sans-serif'; ctx.fillStyle = '#94a3b8'; ctx.fillText(m.t.f.code, x, y + 104);
+  });
+}
+function drawFrame() {
+  bgGradient(); drawWorld(); drawHud();
+  if (state.intro > 0) drawHookCard(state.hook.trim() || 'Which club wins?');
+  else if (fin.length && !state.over) {
+    ctx.save(); ctx.textAlign = 'center'; ctx.font = '900 54px Inter, sans-serif'; ctx.fillStyle = '#facc15'; ctx.fillText('PHOTO FINISH!', W / 2, AY + 80); ctx.restore();
+  }
+  if (state.over) {
+    bgGradient();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.font = '900 64px Inter, sans-serif'; ctx.fillStyle = '#facc15'; ctx.fillText('🏆 WINNER', W / 2, 330);
+    drawMarble(ctx, winner.t, W / 2, 720, 290); ctx.strokeStyle = '#facc15'; ctx.lineWidth = 12; ctx.beginPath(); ctx.arc(W / 2, 720, 302, 0, TAU); ctx.stroke();
+    ctx.font = '900 62px Inter, sans-serif'; ctx.fillStyle = '#fff'; ctx.fillText(winner.t.f.name.toUpperCase(), W / 2, 1112);
+    ctx.font = '800 40px Inter, sans-serif'; ctx.fillStyle = '#94a3b8';
+    if (order[1]) ctx.fillText('2nd  ' + order[1].t.f.name, W / 2, 1230);
+    if (order[2]) ctx.fillText('3rd  ' + order[2].t.f.name, W / 2, 1296);
+    ctx.font = '900 44px Inter, sans-serif'; ctx.fillStyle = '#38bdf8'; ctx.fillText('Did you pick the right club? 👇', W / 2, 1480);
+  }
+}
+
+let lastT = performance.now(), acc = 0, autoStop = false;
+function loop(now) {
+  acc = Math.min(acc + (now - lastT), 100); lastT = now;
+  while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+  drawFrame();
+  if (isRec && state.over && !autoStop) { autoStop = true; setTimeout(() => { if (isRec) stopRecording(); }, 3000); }
+  requestAnimationFrame(loop);
+}
+
+function bindControls() {
+  const box = $('teamSelects');
+  for (let n = 0; n < N; n++) {
+    const s = document.createElement('select'); s.className = 'tsel';
+    CLUBS.forEach((f, i) => { const o = document.createElement('option'); o.value = String(i); o.textContent = `${f.emoji} ${f.name}`; s.appendChild(o); });
+    s.addEventListener('change', () => { setTeams([...document.querySelectorAll('.tsel')].map((x) => parseInt(x.value, 10))); resetRound(); });
+    box.appendChild(s);
+  }
+  const mapLabels = { random: 'Random', '0': 'Map 1', '1': 'Map 2', '2': 'Map 3', '3': 'Map 4', '4': 'Map 5' };
+  $('mapSelect').addEventListener('change', (e) => { state.mapMode = e.target.value; $('valMap').textContent = mapLabels[state.mapMode] || 'Random'; ensureAudio(); resetRound(); });
+  $('btnRandomTeams').addEventListener('click', () => { ensureAudio(); pickTeams(); resetRound(); });
+  $('btnMute').addEventListener('click', (e) => { state.mute = !state.mute; e.currentTarget.textContent = state.mute ? '🔇' : '🔊'; if (state.mute && window.speechSynthesis) try { speechSynthesis.cancel(); } catch (_) {} });
+  $('btnRecord').addEventListener('click', () => (isRec ? stopRecording() : startRecording()));
+  ['btnRestart', 'btnQuickRestart'].forEach((id) => $(id).addEventListener('click', () => { ensureAudio(); resetRound(); }));
+  $('btnPlayPause').addEventListener('click', (e) => { ensureAudio(); state.run = !state.run; e.currentTarget.textContent = state.run ? '⏸ Pause' : '▶ Resume'; });
+  const names = ['Free', 'Loose', 'Balanced', 'Tight', 'Photo-finish'];
+  $('sliderTight').addEventListener('input', (e) => { state.tight = parseInt(e.target.value, 10) / 100; $('valTight').textContent = names[Math.min(4, Math.floor(state.tight * 5))]; });
+  $('sliderSpeed').addEventListener('input', (e) => { state.speed = parseFloat(e.target.value) || 1; $('valSpeed').textContent = state.speed.toFixed(1) + 'x'; });
+  $('hookInput').addEventListener('input', (e) => { state.hook = e.target.value; });
+  $('btnRandomHook').addEventListener('click', randomHook);
+  $('toggleAutoHook').addEventListener('change', (e) => { state.autoHook = e.target.checked; });
+  canvas.addEventListener('pointerdown', ensureAudio);
+}
+bindControls(); pickTeams(); resetRound(); requestAnimationFrame(loop);
+</script>
+</body>
+</html>
