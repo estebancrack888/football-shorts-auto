@@ -258,44 +258,80 @@ function makeTex(f) {
   return c;
 }
 
-// ===== AUDIO =====
-let ac = null, bus = null, lastWall = 0, lastPaint = 0, mStep = 0, mel = [], mLast = -1;
+// ===== AUDIO DOUX & SATISFAISANT (MARIMBA / ASMR) =====
+let ac = null, bus = null, filterNode = null, lastWall = 0, lastPaint = 0, mStep = 0, mel = [], mLast = -1, hitIndex = 0;
 const MEL = [
-  [659.25, 622.25, 659.25, 622.25, 659.25, 493.88, 587.33, 523.25, 440, 261.63, 329.63, 440, 493.88, 329.63, 415.3, 493.88],
-  [659.25, 659.25, 698.46, 783.99, 783.99, 698.46, 659.25, 587.33, 523.25, 523.25, 587.33, 659.25, 659.25, 587.33, 587.33],
-  [659.25, 493.88, 523.25, 587.33, 523.25, 493.88, 440, 440, 523.25, 659.25, 587.33, 523.25, 493.88, 493.88, 523.25, 587.33],
-  [261.63, 261.63, 392, 392, 440, 440, 392, 349.23, 349.23, 329.63, 329.63, 293.66, 293.66, 261.63],
-  [739.99, 659.25, 587.33, 554.37, 440, 493.88, 587.33, 554.37, 493.88, 440, 493.88, 440, 392, 440, 392, 370],
-  [440, 587.33, 659.25, 698.46, 587.33, 659.25, 587.33, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99, 698.46, 659.25, 587.33]
+  [392.00, 440.00, 523.25, 440.00, 392.00, 329.63, 293.66, 329.63, 392.00, 523.25, 587.33, 523.25, 440.00, 392.00, 329.63, 293.66],
+  [261.63, 329.63, 392.00, 523.25, 392.00, 329.63, 293.66, 349.23, 440.00, 587.33, 440.00, 349.23, 329.63, 392.00, 493.88, 523.25],
+  [523.25, 493.88, 440.00, 392.00, 329.63, 392.00, 440.00, 523.25, 587.33, 523.25, 440.00, 392.00, 329.63, 293.66, 261.63, 329.63],
+  [329.63, 392.00, 440.00, 392.00, 523.25, 440.00, 392.00, 329.63, 293.66, 329.63, 392.00, 440.00, 392.00, 329.63, 293.66, 261.63]
 ];
-const SCALE = [293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5];
+const SCALE = [261.63, 293.66, 329.63, 392.00, 440.00, 523.25, 587.33, 659.25];
+
 function ensureAudio() {
   const AC = window.AudioContext || window.webkitAudioContext;
   if (!ac && AC) ac = new AC();
-  if (ac && !bus) { bus = ac.createGain(); bus.connect(ac.destination); }
+  if (ac && !bus) {
+    filterNode = ac.createBiquadFilter();
+    filterNode.type = 'lowpass';
+    filterNode.frequency.value = 1400; // Adoucit les aigus
+    filterNode.Q.value = 0.7;
+
+    bus = ac.createGain();
+    bus.gain.value = 0.42; // Volume global maîtrisé et non agressif
+    filterNode.connect(bus);
+    bus.connect(ac.destination);
+  }
   if (ac && ac.state === 'suspended') ac.resume().catch(() => {});
   return ac;
 }
-function pickMelody() { let i = Math.floor(Math.random() * MEL.length); if (i === mLast) i = (i + 1) % MEL.length; mLast = i; mel = MEL[i]; mStep = 0; }
+function pickMelody() { let i = Math.floor(Math.random() * MEL.length); if (i === mLast) i = (i + 1) % MEL.length; mLast = i; mel = MEL[i]; mStep = 0; hitIndex = 0; }
 function speak(t) {
   if (state.mute || !window.speechSynthesis) return;
   const s = (t || '').replace(/[^\p{L}\p{N}\s?!.,:'-]/gu, '').trim(); if (!s) return;
-  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); u.lang = 'en-US'; u.rate = 1.02; u.pitch = 1.06; u.volume = 0.95; speechSynthesis.speak(u); } catch (_) {}
+  try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(s); u.lang = 'en-US'; u.rate = 1.02; u.pitch = 1.06; u.volume = 0.85; speechSynthesis.speak(u); } catch (_) {}
 }
-function tone(type, f, dur, vol, f2, t0 = 0) {
-  const t = ac.currentTime + t0, o = ac.createOscillator(), g = ac.createGain();
-  o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.8);
-  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-  o.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.01);
+function softMarimba(f, dur = 0.24, vol = 0.14, t0 = 0) {
+  const t = ac.currentTime + t0;
+  // Fondamentale ronde (sine)
+  const o1 = ac.createOscillator(), g1 = ac.createGain();
+  o1.type = 'sine';
+  o1.frequency.setValueAtTime(f, t);
+  g1.gain.setValueAtTime(0.0001, t);
+  g1.gain.linearRampToValueAtTime(vol, t + 0.008); // Attaque douce (anti-clic)
+  g1.gain.exponentialRampToValueAtTime(0.0008, t + dur);
+  o1.connect(g1); g1.connect(filterNode);
+  o1.start(t); o1.stop(t + dur + 0.02);
+
+  // Harmonique bois subtile à l'octave (très courte et faible)
+  const o2 = ac.createOscillator(), g2 = ac.createGain();
+  o2.type = 'sine';
+  o2.frequency.setValueAtTime(f * 2, t);
+  g2.gain.setValueAtTime(0.0001, t);
+  g2.gain.linearRampToValueAtTime(vol * 0.22, t + 0.005);
+  g2.gain.exponentialRampToValueAtTime(0.0005, t + dur * 0.35);
+  o2.connect(g2); g2.connect(filterNode);
+  o2.start(t); o2.stop(t + dur * 0.4 + 0.01);
 }
-function playSound(type, ratio = 0) {
-  if (state.mute || !ensureAudio() || !bus) return;
+function playSound(type) {
+  if (state.mute || !ensureAudio() || !filterNode) return;
   const now = ac.currentTime;
-  if (type === 'wall') { if (now - lastWall < 0.055 || !mel.length) return; lastWall = now; tone('triangle', mel[mStep++ % mel.length], 0.22, 0.14); }
-  else if (type === 'paint') { if (now - lastPaint < 0.045) return; lastPaint = now; const f = SCALE[Math.min(SCALE.length - 1, Math.floor(ratio * SCALE.length))]; tone('sine', f, 0.075, 0.055, f * 1.15); }
-  else if (type === 'countdown') tone('triangle', 440, 0.15, 0.16);
-  else if (type === 'go') tone('triangle', 880, 0.26, 0.22, 1046.5);
-  else if (type === 'win') [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('triangle', f, 0.42, 0.18, 0, i * 0.1));
+  if (type === 'wall') {
+    if (now - lastWall < 0.13 || !mel.length) return; // Espacé pour éviter la saturation
+    lastWall = now;
+    softMarimba(mel[mStep++ % mel.length], 0.25, 0.14);
+  } else if (type === 'paint') {
+    if (now - lastPaint < 0.14) return;
+    lastPaint = now;
+    const f = SCALE[hitIndex++ % SCALE.length];
+    softMarimba(f, 0.18, 0.10);
+  } else if (type === 'countdown') {
+    softMarimba(392.00, 0.22, 0.16);
+  } else if (type === 'go') {
+    softMarimba(523.25, 0.32, 0.20);
+  } else if (type === 'win') {
+    [392.00, 493.88, 587.33, 783.99].forEach((f, i) => softMarimba(f, 0.55, 0.18, i * 0.11));
+  }
 }
 
 // ===== MÉTADONNÉES YOUTUBE SHORTS (TITRE, DESCRIPTION, HASHTAGS) =====
@@ -567,7 +603,7 @@ function resetRound() {
 function bounce(m, nx, ny, pen, vsx, vsy) {
   m.x += nx * pen; m.y += ny * pen;
   const rv = (m.vx - vsx) * nx + (m.vy - vsy) * ny;
-  if (rv < 0) { m.vx -= (1 + E) * rv * nx; m.vy -= (1 + E) * rv * ny; if (-rv > 1.2) playSound('wall'); }
+  if (rv < 0) { m.vx -= (1 + E) * rv * nx; m.vy -= (1 + E) * rv * ny; if (-rv > 1.8) playSound('wall'); }
 }
 function segHit(m, x1, y1, x2, y2, w, cx, cy) {
   const ex = x2 - x1, ey = y2 - y1;
@@ -605,7 +641,7 @@ function stepPhysics(ts) {
       const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, pen = (2 * R - d) / 2;
       a.x -= nx * pen; a.y -= ny * pen; b.x += nx * pen; b.y += ny * pen;
       const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
-      if (rv < 0) { const imp = (-(1 + 0.85) * rv) / 2; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; if (-rv > 1.5) playSound('paint', Math.random()); }
+      if (rv < 0) { const imp = (-(1 + 0.85) * rv) / 2; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny; if (-rv > 2.2) playSound('paint'); }
     }
   }
 }
